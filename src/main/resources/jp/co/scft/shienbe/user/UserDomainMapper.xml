@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="jp.co.scft.shienbe.user.UserDomainMapper">
+    <select id="findNameByIds" parameterType="list" resultType="jp.co.scft.shienbe.user.User">
+        SELECT user_id, first_name, last_name
+        FROM users
+        WHERE user_id IN
+        <foreach collection="userIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="findUsersByIds" parameterType="list" resultType="jp.co.scft.shienbe.user.User">
+        SELECT user_id, first_name, last_name, romanized_name, email, avatar_url, image_key, presigned_url_expires_at, native_language, session_id, status
+        FROM users
+        WHERE user_id IN
+        <foreach collection="userIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY romanized_name ASC
+    </select>
+
+    <select id="findActiveUsersExcludingIds" parameterType="list" resultType="jp.co.scft.shienbe.user.User">
+        SELECT user_id, first_name, last_name, romanized_name, email, avatar_url, image_key, presigned_url_expires_at, native_language, session_id, status
+        FROM users
+        WHERE status = 'active' AND user_id NOT IN
+        <foreach collection="userIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY romanized_name ASC
+    </select>
+</mapper>
+

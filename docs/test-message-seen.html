@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Message Seen Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .container {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        h2 {
+            color: #333;
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+        }
+        #messages {
+            border: 1px solid #ddd;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            background-color: #f9f9f9;
+            margin-top: 10px;
+        }
+        .message {
+            padding: 5px;
+            margin: 5px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .sent {
+            color: blue;
+        }
+        .received {
+            color: green;
+        }
+        .error {
+            color: red;
+        }
+        .status {
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 3px;
+        }
+        .connected {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <h1>WebSocket Message Seen/Read Receipts Test</h1>
+
+    <div class="container">
+        <h2>Connection</h2>
+        <label>WebSocket URL:</label>
+        <input type="text" id="wsUrl" value="ws://localhost:8080/api/v1/chat/ws" style="width: 300px;">
+        <br>
+        <label>JWT Token:</label>
+        <input type="text" id="token" placeholder="Enter JWT token" style="width: 500px;">
+        <br>
+        <button onclick="connect()">Connect</button>
+        <button onclick="disconnect()">Disconnect</button>
+        <div id="status" class="status disconnected">Disconnected</div>
+    </div>
+
+    <div class="container">
+        <h2>Send MESSAGE_SEEN Event</h2>
+        <label>Room ID:</label>
+        <input type="number" id="roomId" value="1" style="width: 100px;">
+        <br>
+        <label>Message ID:</label>
+        <input type="number" id="messageId" value="10" style="width: 100px;">
+        <br>
+        <label>Room Seq:</label>
+        <input type="number" id="roomSeq" value="10" style="width: 100px;">
+        <br>
+        <button onclick="sendMessageSeen()">Send MESSAGE_SEEN</button>
+    </div>
+
+    <div class="container">
+        <h2>Test Scenarios</h2>
+        <button onclick="testScenario1()">Scenario 1: First Read</button>
+        <button onclick="testScenario2()">Scenario 2: Progressive Read</button>
+        <button onclick="testScenario3()">Scenario 3: No Update (Regression)</button>
+        <br><br>
+        <small>
+            <strong>Scenario 1:</strong> Sends roomSeq=5 (simulates first read, should insert with oldSeq=0)<br>
+            <strong>Scenario 2:</strong> Sends roomSeq=10, then 15, then 20 (simulates progressive reading)<br>
+            <strong>Scenario 3:</strong> Sends roomSeq=5 (should not update if already at higher seq)
+        </small>
+    </div>
+
+    <div class="container">
+        <h2>Messages</h2>
+        <button onclick="clearMessages()">Clear</button>
+        <div id="messages"></div>
+    </div>
+
+    <script>
+        let ws = null;
+        let messageCount = 0;
+
+        function connect() {
+            const url = document.getElementById('wsUrl').value;
+            const token = document.getElementById('token').value;
+
+            if (!token) {
+                alert('Please enter a JWT token');
+                return;
+            }
+
+            const fullUrl = `${url}?token=${encodeURIComponent(token)}`;
+
+            try {
+                ws = new WebSocket(fullUrl);
+
+                ws.onopen = function() {
+                    updateStatus('Connected', true);
+                    addMessage('Connected to WebSocket', 'received');
+                };
+
+                ws.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+                    addMessage('Received: ' + JSON.stringify(data, null, 2), 'received');
+
+                    // Highlight READ_RECEIPT_UPDATED events
+                    if (data.type === 'READ_RECEIPT_UPDATED') {
+                        console.log('READ_RECEIPT_UPDATED:', data);
+                    }
+                };
+
+                ws.onerror = function(error) {
+                    addMessage('WebSocket Error: ' + error, 'error');
+                };
+
+                ws.onclose = function() {
+                    updateStatus('Disconnected', false);
+                    addMessage('Disconnected from WebSocket', 'error');
+                };
+            } catch (error) {
+                addMessage('Connection Error: ' + error, 'error');
+            }
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        function sendMessageSeen() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('Not connected to WebSocket');
+                return;
+            }
+
+            const roomId = document.getElementById('roomId').value;
+            const messageId = document.getElementById('messageId').value;
+            const roomSeq = document.getElementById('roomSeq').value;
+
+            const payload = {
+                type: 'MESSAGE_SEEN',
+                roomId: roomId,
+                data: {
+                    messageId: parseInt(messageId),
+                    roomSeq: parseInt(roomSeq)
+                }
+            };
+
+            ws.send(JSON.stringify(payload));
+            addMessage('Sent: ' + JSON.stringify(payload, null, 2), 'sent');
+        }
+
+        function testScenario1() {
+            document.getElementById('roomId').value = '1';
+            document.getElementById('messageId').value = '5';
+            document.getElementById('roomSeq').value = '5';
+            addMessage('--- Test Scenario 1: First Read (seq=5) ---', 'sent');
+            setTimeout(sendMessageSeen, 100);
+        }
+
+        function testScenario2() {
+            document.getElementById('roomId').value = '1';
+            addMessage('--- Test Scenario 2: Progressive Reads ---', 'sent');
+
+            // Send seq=10
+            setTimeout(() => {
+                document.getElementById('messageId').value = '10';
+                document.getElementById('roomSeq').value = '10';
+                sendMessageSeen();
+            }, 100);
+
+            // Send seq=15
+            setTimeout(() => {
+                document.getElementById('messageId').value = '15';
+                document.getElementById('roomSeq').value = '15';
+                sendMessageSeen();
+            }, 2000);
+
+            // Send seq=20
+            setTimeout(() => {
+                document.getElementById('messageId').value = '20';
+                document.getElementById('roomSeq').value = '20';
+                sendMessageSeen();
+            }, 4000);
+        }
+
+        function testScenario3() {
+            document.getElementById('roomId').value = '1';
+            document.getElementById('messageId').value = '5';
+            document.getElementById('roomSeq').value = '5';
+            addMessage('--- Test Scenario 3: Regression Attempt (seq=5, should not update) ---', 'sent');
+            setTimeout(sendMessageSeen, 100);
+        }
+
+        function updateStatus(text, connected) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = text;
+            statusDiv.className = 'status ' + (connected ? 'connected' : 'disconnected');
+        }
+
+        function addMessage(text, type) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + type;
+
+            const timestamp = new Date().toLocaleTimeString();
+            messageDiv.innerHTML = `<strong>[${timestamp}]</strong><br><pre>${text}</pre>`;
+
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+            messageCount++;
+        }
+
+        function clearMessages() {
+            document.getElementById('messages').innerHTML = '';
+            messageCount = 0;
+        }
+    </script>
+</body>
+</html>
+

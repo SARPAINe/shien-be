@@ -1,0 +1,223 @@
+# Gradle
+.gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# Gradle Wrapper
+gradle-app.setting
+!gradle-wrapper.properties
+
+# Compiled class files
+*.class
+
+# Java
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Gradle Wrapper JAR - Exception MUST come after *.jar to work
+!gradle/wrapper/gradle-wrapper.jar
+
+# Package Files
+*.tar
+*.tz
+
+# JVM Crash logs
+hs_err_pid*
+replay_pid*
+
+# Quarkus
+target/
+quarkus.log
+.quarkus/
+*.db
+
+# Native builds
+*-runner
+*-runner.exe
+
+# IDEs
+.vscode/
+.idea/
+*.iws
+*.iml
+*.ipr
+.classpath
+.project
+.settings/
+*.swp
+*.swo
+*~
+
+# Eclipse
+.metadata
+bin/
+tmp/
+*.tmp
+*.bak
+*.swp
+*~.nib
+local.properties
+.settings/
+.loadpath
+.recommenders
+
+# IntelliJ IDEA
+out/
+.idea_modules/
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+# VS Code
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Linux
+*~
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Logs
+*.log
+logs/
+*.log.*
+log/
+
+# MyBatis Generator
+mbg.xml
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+h2/
+derby.log
+derbyDB/
+
+# Environment and Configuration
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Application specific configs (keep templates, ignore actual configs)
+application-*.properties
+!application-*.properties.template
+application-*.yml
+!application-*.yml.template
+application-*.yaml
+!application-*.yaml.template
+
+# Test results
+TEST-*.xml
+target/surefire-reports/
+target/failsafe-reports/
+
+# Coverage reports
+jacoco.exec
+.jacoco/
+coverage/
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Docker
+.dockerignore
+docker-compose.override.yml
+
+# Kubernetes
+kustomization.yaml
+
+# Secrets and sensitive data
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.keystore
+*.truststore
+secrets/
+credentials/
+
+# Performance and profiling
+*.hprof
+*.jfr
+
+# Temporary files
+*.tmp
+*.temp
+temp/
+tmp/
+
+# Maven (in case someone accidentally uses mvn)
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Node.js (if any frontend dependencies)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# JProfiler
+*.jprofiler
+
+# YourKit
+*.ykp
+
+# Production artifacts
+dist/
+release/
+deploy/
+
+# Documentation build
+docs/_build/
+site/
+
+# Cache
+.cache/
+cache/
+
+# Application specific
+uploads/
+downloads/
+storage/
+files/

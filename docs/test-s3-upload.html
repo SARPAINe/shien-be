@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S3 Presigned Upload Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .config-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .config-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            font-weight: 500;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e1e4e8;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 15px;
+            background: #f8f9fa;
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .file-input-label:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+        }
+
+        .file-input-label.has-file {
+            background: #e7f3ff;
+            border-color: #667eea;
+            border-style: solid;
+        }
+
+        .file-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .file-info.selected {
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .progress-section {
+            margin-top: 30px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e1e4e8;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .log-section {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            display: none;
+        }
+
+        .log-section.show {
+            display: block;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-left: 3px solid #667eea;
+            padding-left: 10px;
+        }
+
+        .log-entry.error {
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+
+        .log-entry.success {
+            border-color: #28a745;
+            color: #28a745;
+        }
+
+        .image-key-display {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            word-break: break-all;
+            display: none;
+        }
+
+        .image-key-display.show {
+            display: block;
+        }
+
+        .image-key-label {
+            font-weight: 600;
+            color: #856404;
+            margin-bottom: 5px;
+        }
+
+        .image-key-value {
+            font-family: 'Courier New', monospace;
+            color: #856404;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 S3 Presigned Upload Test</h1>
+        <p class="subtitle">Test direct S3 uploads using presigned URLs (Single & Multiple Files)</p>
+
+        <div class="config-section">
+            <h3>⚙️ Configuration</h3>
+            <div class="input-group">
+                <label for="apiUrl">API Base URL</label>
+                <input type="text" id="apiUrl" value="http://localhost:8080" placeholder="http://localhost:8080">
+            </div>
+            <div class="input-group">
+                <label for="authToken">Authorization Token (Optional)</label>
+                <input type="text" id="authToken" placeholder="Bearer token if required">
+            </div>
+        </div>
+
+        <div class="file-input-wrapper">
+            <input type="file" id="fileInput" accept="image/*" multiple>
+            <label for="fileInput" class="file-input-label" id="fileLabel">
+                <div class="file-info" id="fileInfo">
+                    📁 Click to select image file(s) - Multiple selection supported
+                </div>
+            </label>
+        </div>
+
+        <button id="uploadBtn" disabled>Upload to S3</button>
+
+        <div class="progress-section" id="progressSection" style="display: none;">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div id="progressText" style="text-align: center; color: #666; font-size: 14px;"></div>
+        </div>
+
+        <div class="status" id="statusMessage"></div>
+
+        <div class="image-key-display" id="imageKeyDisplay">
+            <div class="image-key-label">✅ Image Key(s) (save these to your database):</div>
+            <div class="image-key-value" id="imageKeyValue"></div>
+        </div>
+
+        <div class="log-section" id="logSection"></div>
+    </div>
+
+    <script>
+        const elements = {
+            fileInput: document.getElementById('fileInput'),
+            fileLabel: document.getElementById('fileLabel'),
+            fileInfo: document.getElementById('fileInfo'),
+            uploadBtn: document.getElementById('uploadBtn'),
+            apiUrl: document.getElementById('apiUrl'),
+            authToken: document.getElementById('authToken'),
+            progressSection: document.getElementById('progressSection'),
+            progressFill: document.getElementById('progressFill'),
+            progressText: document.getElementById('progressText'),
+            logSection: document.getElementById('logSection'),
+            imageKeyDisplay: document.getElementById('imageKeyDisplay'),
+            imageKeyValue: document.getElementById('imageKeyValue')
+        };
+
+        let selectedFiles = [];
+
+        // File selection handler
+        elements.fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length > 0) {
+                selectedFiles = files;
+                const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+                if (files.length === 1) {
+                    elements.fileInfo.textContent = `📄 ${files[0].name} (${formatFileSize(files[0].size)})`;
+                } else {
+                    elements.fileInfo.textContent = `📄 ${files.length} files selected (${formatFileSize(totalSize)} total)`;
+                }
+                elements.fileInfo.classList.add('selected');
+                elements.fileLabel.classList.add('has-file');
+                elements.uploadBtn.disabled = false;
+                log(`${files.length} file(s) selected: ${files.map(f => f.name).join(', ')}`, 'info');
+            }
+        });
+
+        // Upload button handler
+        elements.uploadBtn.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) {
+                showStatus('Please select file(s) first', 'error');
+                return;
+            }
+
+            await uploadImagesWithPresignedUrl(selectedFiles);
+        });
+
+        async function uploadImagesWithPresignedUrl(files) {
+            try {
+                elements.uploadBtn.disabled = true;
+                elements.progressSection.style.display = 'block';
+                elements.imageKeyDisplay.classList.remove('show');
+                clearLogs();
+
+                const apiBaseUrl = elements.apiUrl.value.trim();
+                const authToken = elements.authToken.value.trim();
+
+                const headers = {
+                    'Content-Type': 'application/json'
+                };
+                if (authToken) {
+                    headers['Authorization'] = authToken.startsWith('Bearer ') ? authToken : `Bearer ${authToken}`;
+                }
+
+                // Determine which endpoint to use based on number of files
+                if (files.length === 1) {
+                    log('Using single file upload endpoint', 'info');
+                    await uploadSingleFile(files[0], apiBaseUrl, headers);
+                } else {
+                    log(`Using batch upload endpoint for ${files.length} files`, 'info');
+                    await uploadMultipleFiles(files, apiBaseUrl, headers);
+                }
+
+            } catch (error) {
+                log(`✗ Error: ${error.message}`, 'error');
+                console.error('Upload error:', error);
+
+                // Provide specific help for CORS errors
+                if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+                    log('⚠️ This looks like a CORS issue!', 'error');
+                    log('CORS Configuration Required:', 'error');
+                    log('1. Go to AWS S3 Console', 'info');
+                    log('2. Select your bucket → Permissions tab', 'info');
+                    log('3. Edit "Cross-origin resource sharing (CORS)"', 'info');
+                    log('4. Add the CORS rules from S3_CORS_SETUP_GUIDE.md', 'info');
+                    showStatus(`❌ CORS Error: Your S3 bucket needs CORS configuration. Check S3_CORS_SETUP_GUIDE.md`, 'error');
+                } else {
+                    showStatus(`❌ Upload failed: ${error.message}`, 'error');
+                }
+
+                updateProgress(0, 'Upload failed');
+            } finally {
+                elements.uploadBtn.disabled = false;
+            }
+        }
+
+        async function uploadSingleFile(file, apiBaseUrl, headers) {
+            // Step 1: Get presigned upload URL
+            log('Step 1: Requesting presigned upload URL...', 'info');
+            updateProgress(10, 'Requesting presigned URL...');
+
+            const presignedUrlResponse = await fetch(`${apiBaseUrl}/api/v1/s3/presigned-upload-url`, {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify({
+                    fileName: file.name,
+                    contentType: file.type
+                })
+            });
+
+            if (!presignedUrlResponse.ok) {
+                const errorText = await presignedUrlResponse.text();
+                throw new Error(`Failed to get presigned URL: ${presignedUrlResponse.status} - ${errorText}`);
+            }
+
+            const presignedUrlResult = await presignedUrlResponse.json();
+            log('✓ Presigned URL received successfully', 'success');
+            log(`Image Key: ${presignedUrlResult.data.imageKey}`, 'info');
+
+            updateProgress(30, 'Presigned URL received');
+
+            // Step 2: Upload file directly to S3
+            log('Step 2: Uploading file to S3...', 'info');
+            updateProgress(50, 'Uploading to S3...');
+
+            const uploadResponse = await fetch(presignedUrlResult.data.uploadUrl, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': presignedUrlResult.data.contentType
+                },
+                body: file
+            });
+
+            if (!uploadResponse.ok) {
+                const errorText = await uploadResponse.text();
+                throw new Error(`Failed to upload to S3: ${uploadResponse.status} - ${errorText}`);
+            }
+
+            updateProgress(100, 'Upload complete!');
+            log('✓ File uploaded to S3 successfully!', 'success');
+            log(`Image Key: ${presignedUrlResult.data.imageKey}`, 'success');
+
+            // Display the image key
+            elements.imageKeyValue.textContent = presignedUrlResult.data.imageKey;
+            elements.imageKeyDisplay.classList.add('show');
+
+            showStatus(`✅ Upload successful! Image key: ${presignedUrlResult.data.imageKey}`, 'success');
+        }
+
+        async function uploadMultipleFiles(files, apiBaseUrl, headers) {
+            // Step 1: Get presigned upload URLs for all files
+            log(`Step 1: Requesting presigned upload URLs for ${files.length} files...`, 'info');
+            updateProgress(10, `Requesting presigned URLs for ${files.length} files...`);
+
+            const filesData = files.map(file => ({
+                fileName: file.name,
+                contentType: file.type
+            }));
+
+            const presignedUrlResponse = await fetch(`${apiBaseUrl}/api/v1/s3/presigned-upload-url/batch`, {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify({
+                    files: filesData
+                })
+            });
+
+            if (!presignedUrlResponse.ok) {
+                const errorText = await presignedUrlResponse.text();
+                throw new Error(`Failed to get presigned URLs: ${presignedUrlResponse.status} - ${errorText}`);
+            }
+
+            const presignedUrlResult = await presignedUrlResponse.json();
+            log(`✓ Received ${presignedUrlResult.data.totalFiles} presigned URLs`, 'success');
+
+            updateProgress(30, 'Presigned URLs received');
+
+            // Step 2: Upload all files to S3
+            log(`Step 2: Uploading ${files.length} files to S3...`, 'info');
+
+            const uploadPromises = files.map(async (file, index) => {
+                const presignedData = presignedUrlResult.data.files[index];
+
+                log(`Uploading file ${index + 1}/${files.length}: ${file.name}`, 'info');
+
+                const uploadResponse = await fetch(presignedData.uploadUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': presignedData.contentType
+                    },
+                    body: file
+                });
+
+                if (!uploadResponse.ok) {
+                    throw new Error(`Failed to upload ${file.name}: ${uploadResponse.status}`);
+                }
+
+                log(`✓ File ${index + 1}/${files.length} uploaded: ${file.name}`, 'success');
+                updateProgress(30 + ((index + 1) / files.length) * 70, `Uploaded ${index + 1}/${files.length} files`);
+                return presignedData.imageKey;
+            });
+
+            const imageKeys = await Promise.all(uploadPromises);
+
+            updateProgress(100, 'All files uploaded!');
+            log(`✓ All ${files.length} files uploaded successfully!`, 'success');
+
+            // Display all image keys
+            elements.imageKeyValue.textContent = imageKeys.join('\n');
+            elements.imageKeyDisplay.classList.add('show');
+
+            showStatus(`✅ Upload successful! ${files.length} files uploaded. Image keys displayed below.`, 'success');
+        }
+
+        function updateProgress(percent, text) {
+            elements.progressFill.style.width = `${percent}%`;
+            elements.progressText.textContent = text;
+        }
+
+        function showStatus(message, type) {
+            elements.statusMessage.textContent = message;
+            elements.statusMessage.className = `status show ${type}`;
+        }
+
+        function log(message, type = 'info') {
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry ${type}`;
+            const timestamp = new Date().toLocaleTimeString();
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            elements.logSection.appendChild(logEntry);
+            elements.logSection.classList.add('show');
+            elements.logSection.scrollTop = elements.logSection.scrollHeight;
+        }
+
+        function clearLogs() {
+            elements.logSection.innerHTML = '';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Initialize
+        log('S3 Presigned Upload Test initialized', 'info');
+        log('Select one or multiple image files to begin upload', 'info');
+        log('Single file uses: POST /api/v1/s3/presigned-upload-url', 'info');
+        log('Multiple files use: POST /api/v1/s3/presigned-upload-url/batch', 'info');
+    </script>
+</body>
+</html>
+
